@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<meta name="description" content="वाहन साथी — वाहन कागदपत्रे आणि मुदत सूचना">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+<title>वाहन साथी | Vehicle Reminder</title>
+<style>
+:root{--navy:#10243a;--blue:#1769aa;--bg:#f3f6fa;--ink:#172536;--muted:#64748b;--line:#e2e8f0;--red:#dc2626;--amber:#d97706;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#10243a,#174d75);color:white;padding:22px max(18px,calc((100% - 1150px)/2));}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:13px;background:#ffffff20;display:grid;place-items:center;font-size:25px}
+h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#d5e6f4;font-size:13px}
+main{max-width:1150px;margin:22px auto;padding:0 16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h2{font-size:19px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}
+button,.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;background:var(--blue);color:white;font-size:14px}
+button.secondary{background:white;color:var(--ink);border:1px solid var(--line)}button.danger{background:#fee2e2;color:#991b1b}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #10243a08}
+.card .num{font-size:27px;font-weight:750;margin-top:5px}.card .label{font-size:13px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:1fr 1.3fr;gap:16px}.panel h3{margin:0 0 13px;font-size:16px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:12px;color:#475569;display:block;margin-bottom:5px}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:14px;background:white}
+.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{max-width:260px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#64748b;font-weight:650;background:#f8fafc}
+.status{display:inline-block;padding:4px 8px;border-radius:30px;font-size:11px;font-weight:700}.late{background:#fee2e2;color:#991b1b}.soon{background:#fef3c7;color:#92400e}.ok{background:#dcfce7;color:#166534}
+.docline{display:block;margin:3px 0}.empty{text-align:center;color:var(--muted);padding:24px}
+.alerts{display:grid;gap:8px}.alert{padding:10px 12px;border-radius:9px;background:#fff7ed;border:1px solid #fed7aa;font-size:13px}.alert.red{background:#fef2f2;border-color:#fecaca}
+small{color:var(--muted)}footer{max-width:1150px;margin:20px auto;padding:0 16px 28px;color:var(--muted);font-size:12px}
+
+#mobilePopup{position:fixed;inset:0;background:#0f172a99;z-index:9999;display:none;align-items:flex-end;justify-content:center;padding:14px}
+#mobilePopup .popupCard{background:#fff;border-radius:18px 18px 14px 14px;width:min(100%,480px);padding:20px;box-shadow:0 12px 45px #0004}
+#mobilePopup h3{margin:0 0 8px;font-size:19px}
+#mobilePopup .popupBody{font-size:14px;line-height:1.7;white-space:pre-line;max-height:45vh;overflow:auto}
+#mobilePopup .popupActions{display:flex;gap:8px;margin-top:14px}
+#mobilePopup .popupActions button{flex:1}
+@media(min-width:700px){#mobilePopup{align-items:center}}
+
+@media(max-width:850px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){form{grid-template-columns:1fr}.full{grid-column:auto}.cards{gap:8px}.card{padding:12px}.num{font-size:23px}.tablewrap{overflow:auto}table{min-width:620px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">🚘</div><div><h1>वाहन साथी</h1><p>Vehicle Expiry Reminder & Management</p></div></div></header>
+<main>
+<div class="top"><div><h2>डॅशबोर्ड</h2><div class="muted">तुमच्या सर्व वाहनांच्या कागदपत्रांची मुदत एका ठिकाणी सांभाळा.</div></div>
+<div class="actions"><button class="secondary" id="installBtn" hidden>📲 App Install करा</button><button class="secondary" id="notifyBtn">🔔 नोटिफिकेशन सुरू करा</button><button id="exportBtn">⬇ Excel/CSV रिपोर्ट</button></div></div>
+<section class="cards">
+<div class="card"><div class="label">एकूण वाहने</div><div class="num" id="total">0</div></div>
+<div class="card"><div class="label">5 दिवसांत मुदत संपणार</div><div class="num" id="soon">0</div></div>
+<div class="card"><div class="label">मुदत संपलेली</div><div class="num" id="expired">0</div></div>
+<div class="card"><div class="label">सर्व कागदपत्रे ठीक</div><div class="num" id="clear">0</div></div>
+</section>
+<div class="layout">
+<section class="panel">
+<h3 id="formTitle">➕ नवीन वाहन नोंदवा</h3>
+<form id="vehicleForm">
+<input type="hidden" id="editId">
+<div><label>वाहन क्रमांक *</label><input id="number" required placeholder="उदा. MH25 AB 1234"></div>
+<div><label>वाहन प्रकार</label><select id="type"><option>कार</option><option>दुचाकी</option><option>ट्रक</option><option>ट्रॅक्टर</option><option>बस</option><option>टेम्पो</option><option>इतर</option></select></div>
+<div><label>मालकाचे नाव</label><input id="owner" placeholder="मालकाचे नाव"></div>
+<div><label>मोबाईल नंबर</label><input id="phone" inputmode="numeric" placeholder="WhatsApp नंबर"></div>
+<div><label>PUC समाप्ती तारीख</label><input id="puc" type="date"></div>
+<div><label>Fitness समाप्ती तारीख</label><input id="fitness" type="date"></div>
+<div><label>Insurance समाप्ती तारीख</label><input id="insurance" type="date"></div>
+<div><label>Permit समाप्ती तारीख</label><input id="permit" type="date"></div>
+<div class="full actions"><button type="submit" id="saveBtn">वाहन सेव्ह करा</button><button type="button" class="secondary" id="resetBtn">रद्द करा</button></div>
+</form>
+<p class="muted">टीप: लागू नसलेल्या कागदपत्रांची तारीख रिकामी ठेवा.</p>
+</section>
+<section class="panel">
+<h3>🔔 मुदत सूचना</h3><div class="muted" style="margin:-7px 0 12px">मुदत संपण्याच्या 5 दिवस आधीपासून सूचना दाखवली जाते.</div>
+<div class="alerts" id="alerts"><div class="empty">अद्याप कोणतीही सूचना नाही.</div></div>
+</section>
+</div>
+
+<section class="panel" style="margin-top:16px">
+<h3>💳 कर्ज / EMI परतफेड रिमाइंडर</h3>
+<div class="muted" style="margin:-7px 0 12px">हप्ता देय तारखेच्या 5 दिवस आधीपासून सूचना. EMI भरल्यावर पुढील महिन्याची तारीख आपोआप सेट करा.</div>
+<form id="loanForm">
+<input type="hidden" id="loanEditId">
+<div><label>कर्जाचे नाव *</label><input id="loanName" required placeholder="उदा. गृहकर्ज"></div>
+<div><label>बँक / फायनान्स</label><input id="loanLender" placeholder="उदा. SBI"></div>
+<div><label>मासिक EMI (₹) *</label><input id="loanAmount" type="number" min="1" required></div>
+<div><label>पुढील हप्ता तारीख *</label><input id="loanDue" type="date" required></div>
+<div><label>WhatsApp मोबाईल (ऐच्छिक)</label><input id="loanPhone" inputmode="numeric"></div>
+<div><label>नोंद (ऐच्छिक)</label><input id="loanNote"></div>
+<div class="full actions"><button type="submit" id="loanSaveBtn">कर्ज सेव्ह करा</button><button type="button" class="secondary" id="loanResetBtn">रद्द करा</button></div>
+</form>
+<div id="loanAlerts" class="alerts" style="margin-top:14px"></div>
+<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>कर्ज</th><th>EMI</th><th>देय तारीख</th><th>स्थिती</th><th>कृती</th></tr></thead><tbody id="loanRows"></tbody></table></div>
+</section>
+
+<section class="panel" style="margin-top:16px">
+<div class="top"><h3>🚗 वाहनांची यादी</h3><div class="toolbar"><input id="search" placeholder="वाहन क्रमांक / मालक शोधा…"><select id="filter" style="width:auto"><option value="all">सर्व वाहने</option><option value="soon">5 दिवसांत</option><option value="expired">मुदत संपलेली</option></select></div></div>
+<div class="tablewrap"><table><thead><tr><th>वाहन</th><th>मालक / संपर्क</th><th>कागदपत्रे व स्थिती</th><th>कृती</th></tr></thead><tbody id="vehicleRows"><tr><td colspan="4" class="empty">वाहन नोंदणी केल्यावर यादी येथे दिसेल.</td></tr></tbody></table></div>
+</section>
+
+<div id="mobilePopup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
+  <div class="popupCard">
+    <h3 id="popupTitle">🔔 वाहन साथी सूचना</h3>
+    <div class="popupBody" id="popupBody"></div>
+    <div class="popupActions">
+      <button class="secondary" id="popupClose">नंतर पाहीन</button>
+      <button id="popupOk">ठीक आहे</button>
+    </div>
+  </div>
+</div>
+
+</main>
+<footer>डेटा या ब्राउझरमध्ये सेव्ह होतो. हा प्रारंभिक नमुना आहे: कायमस्वरूपी सर्व्हर-आधारित रिमाइंडर आणि पूर्णपणे स्वयंचलित WhatsApp संदेश सुरू करण्यासाठी Hosting व अधिकृत WhatsApp Business API जोडणे आवश्यक आहे.</footer>
+<script>
+const keys=['puc','fitness','insurance','permit'], names={puc:'PUC',fitness:'Fitness',insurance:'Insurance',permit:'Permit'};
+let vehicles=JSON.parse(localStorage.getItem('vehiclesathi_data')||'[]');
+let loans=JSON.parse(localStorage.getItem('vehiclesathi_loans')||'[]');
+const $=id=>document.getElementById(id);
+const today=new Date(); today.setHours(0,0,0,0);
+const dateDiff=s=>{if(!s)return null;let d=new Date(s+'T00:00:00');return Math.round((d-today)/86400000)};
+function docs(v){return keys.filter(k=>v[k]).map(k=>({k,n:names[k],d:dateDiff(v[k])}));}
+function save(){localStorage.setItem('vehiclesathi_data',JSON.stringify(vehicles));render();}
+function state(d){return d<0?['मुदत संपली','late']:d<=5?['लवकर संपते','soon']:['वैध','ok'];}
+function render(){
+ $('total').textContent=vehicles.length;
+ let all=vehicles.flatMap(v=>docs(v)); $('soon').textContent=all.filter(x=>x.d>=0&&x.d<=5).length;
+ $('expired').textContent=all.filter(x=>x.d<0).length;
+ $('clear').textContent=vehicles.filter(v=>docs(v).length&&docs(v).every(x=>x.d>5)).length;
+ let alerts=[];vehicles.forEach(v=>docs(v).forEach(x=>{if(x.d<=5){let msg=x.d<0?`${x.n} ची मुदत ${Math.abs(x.d)} दिवसांपूर्वी संपली`:x.d===0?`${x.n} ची मुदत आज संपते`:`${x.n} ची मुदत ${x.d} दिवसांत संपते`;alerts.push({v,x,msg});}}));
+ $('alerts').innerHTML=alerts.length?alerts.sort((a,b)=>a.x.d-b.x.d).map(a=>`<div class="alert ${a.x.d<0?'red':''}"><b>${esc(a.v.number)}</b> — ${a.msg} <small>(${a.v.number})</small></div>`).join(''):'<div class="empty">सध्या 5 दिवसांच्या आत मुदत संपणारे कागदपत्र नाही.</div>';
+ const q=$('search').value.toLowerCase(), f=$('filter').value;
+ let list=vehicles.filter(v=>(v.number+' '+(v.owner||'')).toLowerCase().includes(q));
+ if(f==='soon')list=list.filter(v=>docs(v).some(x=>x.d>=0&&x.d<=5));
+ if(f==='expired')list=list.filter(v=>docs(v).some(x=>x.d<0));
+ $('vehicleRows').innerHTML=list.length?list.map(v=>`<tr><td><b>${esc(v.number)}</b><br><small>${esc(v.type||'')}</small></td><td>${esc(v.owner||'—')}<br><small>${esc(v.phone||'')}</small></td><td>${docs(v).map(x=>{let s=state(x.d);return `<span class="docline"><b>${x.n}:</b> ${v[x.k]} <span class="status ${s[1]}">${s[0]}${x.d<0?'':x.d<=5?' ('+x.d+' दिवस)':''}</span></span>`}).join('')||'—'}</td><td><div class="actions"><button class="secondary" onclick="editVehicle('${v.id}')">बदल</button><button class="secondary" onclick="shareVehicle('${v.id}')">WhatsApp</button><button class="danger" onclick="deleteVehicle('${v.id}')">हटवा</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="empty">नोंद सापडली नाही.</td></tr>';
+}
+
+function saveLoans(){localStorage.setItem('vehiclesathi_loans',JSON.stringify(loans));renderLoans();}
+function renderLoans(){
+ const due=loans.map(l=>({...l,days:dateDiff(l.dueDate)}));
+ $('loanAlerts').innerHTML=due.filter(l=>l.days<=5).sort((a,b)=>a.days-b.days).map(l=>`<div class="alert ${l.days<0?'red':''}"><b>${esc(l.name)}</b> — EMI ₹${Number(l.amount).toLocaleString('en-IN')} ${l.days<0?Math.abs(l.days)+' दिवस थकित':l.days===0?'आज देय':l.days+' दिवसांत देय'}</div>`).join('')||'<div class="empty">सध्या 5 दिवसांत EMI देय नाही.</div>';
+ $('loanRows').innerHTML=loans.length?loans.map(l=>{let d=dateDiff(l.dueDate),s=d<0?['थकित','late']:d<=5?['लवकर देय','soon']:['वेळ बाकी','ok'];return `<tr><td><b>${esc(l.name)}</b><br><small>${esc(l.lender||'')}</small></td><td>₹${Number(l.amount).toLocaleString('en-IN')}</td><td>${l.dueDate}</td><td><span class="status ${s[1]}">${s[0]}${d<0?'':' ('+d+' दिवस)'}</span></td><td><div class="actions"><button onclick="markLoanPaid('${l.id}')">EMI भरली</button><button class="secondary" onclick="editLoan('${l.id}')">बदल</button><button class="secondary" onclick="shareLoan('${l.id}')">WhatsApp</button><button class="danger" onclick="deleteLoan('${l.id}')">हटवा</button></div></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">कर्ज नोंदवलेले नाही.</td></tr>';
+}
+function resetLoan(){ $('loanForm').reset();$('loanEditId').value='';$('loanSaveBtn').textContent='कर्ज सेव्ह करा';}
+$('loanForm').addEventListener('submit',e=>{e.preventDefault();let id=$('loanEditId').value||String(Date.now())+'loan';let l={id,name:$('loanName').value.trim(),lender:$('loanLender').value.trim(),amount:Number($('loanAmount').value),dueDate:$('loanDue').value,phone:$('loanPhone').value.trim(),note:$('loanNote').value.trim()};let i=loans.findIndex(x=>x.id===id);if(i<0)loans.push(l);else loans[i]=l;saveLoans();resetLoan();});
+$('loanResetBtn').onclick=resetLoan;
+window.editLoan=id=>{let l=loans.find(x=>x.id===id);if(!l)return;$('loanEditId').value=id;$('loanName').value=l.name;$('loanLender').value=l.lender||'';$('loanAmount').value=l.amount;$('loanDue').value=l.dueDate;$('loanPhone').value=l.phone||'';$('loanNote').value=l.note||'';$('loanSaveBtn').textContent='बदल सेव्ह करा';};
+window.deleteLoan=id=>{if(confirm('हे कर्ज हटवायचे?')){loans=loans.filter(l=>l.id!==id);saveLoans();}};
+window.markLoanPaid=id=>{let l=loans.find(x=>x.id===id);if(!l||!confirm('हा EMI भरला आहे असे नोंदवून पुढील महिन्याची तारीख करायची?'))return;let d=new Date(l.dueDate+'T00:00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));l.dueDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');saveLoans();};
+window.shareLoan=id=>{let l=loans.find(x=>x.id===id),d=dateDiff(l.dueDate),msg=`वाहन साथी EMI Reminder\nकर्ज: ${l.name}\nबँक: ${l.lender||'—'}\nEMI: ₹${l.amount}\nदेय तारीख: ${l.dueDate}\nस्थिती: ${d<0?'थकित':d===0?'आज देय':d+' दिवसांत देय'}`;let ph=(l.phone||'').replace(/\D/g,'');window.open(ph?'https://wa.me/'+ph+'?text='+encodeURIComponent(msg):'https://wa.me/?text='+encodeURIComponent(msg),'_blank');};
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('vehicleForm').addEventListener('submit',e=>{e.preventDefault();let id=$('editId').value||String(Date.now());let v={id,number:$('number').value.trim().toUpperCase(),type:$('type').value,owner:$('owner').value.trim(),phone:$('phone').value.trim()};keys.forEach(k=>v[k]=$ (k).value);let i=vehicles.findIndex(x=>x.id===id);if(i>=0)vehicles[i]=v;else vehicles.push(v);save();resetForm();});
+function resetForm(){$('vehicleForm').reset();$('editId').value='';$('formTitle').textContent='➕ नवीन वाहन नोंदवा';$('saveBtn').textContent='वाहन सेव्ह करा';}
+$('resetBtn').onclick=resetForm;
+window.editVehicle=id=>{let v=vehicles.find(x=>x.id===id);if(!v)return;$('editId').value=id;['number','type','owner','phone',...keys].forEach(k=>$(k).value=v[k]||'');$('formTitle').textContent='✏️ वाहन माहिती बदला';$('saveBtn').textContent='बदल सेव्ह करा';window.scrollTo({top:0,behavior:'smooth'});};
+window.deleteVehicle=id=>{if(confirm('हे वाहन रेकॉर्ड हटवायचे?')){vehicles=vehicles.filter(x=>x.id!==id);save();}};
+window.shareVehicle=id=>{let v=vehicles.find(x=>x.id===id);let lines=docs(v).filter(x=>x.d<=5).map(x=>`${x.n}: ${v[x.k]} — ${x.d<0?'मुदत संपली':x.d===0?'आज शेवटचा दिवस':x.d+' दिवस बाकी'}`);let msg=`वाहन: ${v.number}\n${lines.length?lines.join('\n'):'नोंदवलेल्या कागदपत्रांची मुदत 5 दिवसांच्या आत नाही.'}`;let phone=(v.phone||'').replace(/\D/g,'');let url=phone?'https://wa.me/'+phone+'?text='+encodeURIComponent(msg):'https://wa.me/?text='+encodeURIComponent(msg);window.open(url,'_blank');};
+$('search').oninput=render;$('filter').onchange=render;
+$('exportBtn').onclick=()=>{let rows=[['Vehicle','Type','Owner','Phone','PUC','Fitness','Insurance','Permit'],...vehicles.map(v=>[v.number,v.type,v.owner,v.phone,...keys.map(k=>v[k])])];let csv=rows.map(r=>r.map(x=>'"'+String(x||'').replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='vehicle-reminder-report.csv';a.click();URL.revokeObjectURL(a.href);};
+$('notifyBtn').onclick=async()=>{if(!('Notification'in window)){alert('या ब्राउझरमध्ये नोटिफिकेशन उपलब्ध नाही.');return;}let p=await Notification.requestPermission();alert(p==='granted'?'नोटिफिकेशन परवानगी सुरू झाली.':'नोटिफिकेशन परवानगी मिळाली नाही.');checkNotifications();};
+
+function checkNotifications(){
+ const dueVehicles=vehicles.flatMap(v=>docs(v).filter(x=>x.d<=5).map(x=>({title:`${v.number} — ${x.n}`,detail:x.d<0?`मुदत ${Math.abs(x.d)} दिवसांपूर्वी संपली`:x.d===0?'मुदत आज संपते':`मुदत ${x.d} दिवसांत संपते`})));
+ const dueLoans=loans.filter(l=>dateDiff(l.dueDate)<=5).map(l=>{let d=dateDiff(l.dueDate);return {title:`${l.name} — EMI ₹${Number(l.amount).toLocaleString('en-IN')}`,detail:d<0?`हप्ता ${Math.abs(d)} दिवस थकित`:d===0?'EMI आज देय आहे':`EMI ${d} दिवसांत देय आहे`};});
+ const items=[...dueVehicles,...dueLoans];
+ if(!items.length)return;
+ const todayKey=new Date().toISOString().slice(0,10);
+ const alertKey='vahan_saathi_popup_'+todayKey;
+ const message=items.map(x=>'• '+x.title+'\\n  '+x.detail).join('\\n');
+ const showPopup=()=>{ $('popupBody').textContent=message; $('mobilePopup').style.display='flex'; };
+ $('popupClose').onclick=$('popupOk').onclick=()=>{$('mobilePopup').style.display='none';};
+ if(localStorage.getItem(alertKey)!=='shown'){
+   showPopup();
+   localStorage.setItem(alertKey,'shown');
+   if('Notification' in window && Notification.permission==='granted'){
+     new Notification('वाहन साथी — मुदत सूचना',{body:items.length+' कागदपत्र / EMI बाबत सूचना आहे. App उघडून तपासा.'});
+   }
+ }
+}
+
+render();renderLoans();checkNotifications();
+</script>
+</body></html>
